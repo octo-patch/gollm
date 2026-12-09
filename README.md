@@ -68,7 +68,7 @@
 - **Groq**: Llama-3, Mixtral models with high-speed inference
 - **Ollama**: Local models support (Llama-3, Mistral, etc.)
 - **Mistral**: Mistral Large, Mistral Medium
-- **MiniMax**: MiniMax-M3.1-Flash and MiniMax-M3 through global or China endpoints
+- **MiniMax**: MiniMax-M4, MiniMax-M3.1-Flash and MiniMax-M3 through global or China endpoints
 - **OpenRouter**: Access to multiple providers through a single API with:
   - Model fallback capabilities
   - Auto-routing between models
@@ -114,7 +114,7 @@ llm, err := gollm.NewLLM(
 )
 ```
 
-`MiniMax-M3.1-Flash` and `MiniMax-M3` can be selected with any MiniMax provider alias. `MiniMax-M2.7` remains available for explicitly configured legacy requests.
+`MiniMax-M4`, `MiniMax-M3.1-Flash` and `MiniMax-M3` can be selected with any MiniMax provider alias. `MiniMax-M2.7` remains available for explicitly configured legacy requests.
 
 ### Basic Usage
 

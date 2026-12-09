@@ -2,11 +2,12 @@
 package providers
 
 const (
+	MiniMaxModelM4       = "MiniMax-M4"
 	MiniMaxModelM31Flash = "MiniMax-M3.1-Flash"
 	MiniMaxModelM3       = "MiniMax-M3"
 
 	// Deprecated: retained for explicitly configured legacy requests.
-	// Use MiniMaxModelM31Flash or MiniMaxModelM3 for new integrations.
+	// Use MiniMaxModelM4, MiniMaxModelM31Flash or MiniMaxModelM3 for new integrations.
 	MiniMaxModelM27 = "MiniMax-M2.7"
 )
 

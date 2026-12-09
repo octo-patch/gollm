@@ -14,6 +14,9 @@ import (
 )
 
 func TestMiniMaxModelConstants(t *testing.T) {
+	if got := MiniMaxModelM4; got != "MiniMax-M4" {
+		t.Fatalf("MiniMaxModelM4 = %q", got)
+	}
 	if got := MiniMaxModelM31Flash; got != "MiniMax-M3.1-Flash" {
 		t.Fatalf("MiniMaxModelM31Flash = %q", got)
 	}
@@ -77,7 +80,7 @@ func TestMiniMaxProviderVariants(t *testing.T) {
 			assert.Equal(t, tt.requestPath, providerConfig.RequestPath)
 			assert.Equal(t, tt.providerType, providerConfig.Type)
 
-			for _, model := range []string{MiniMaxModelM31Flash, MiniMaxModelM3, MiniMaxModelM27} {
+			for _, model := range []string{MiniMaxModelM4, MiniMaxModelM31Flash, MiniMaxModelM3, MiniMaxModelM27} {
 				t.Run(model, func(t *testing.T) {
 					provider, err := registry.Get(tt.providerName, "test-key", model, nil)
 					require.NoError(t, err)
