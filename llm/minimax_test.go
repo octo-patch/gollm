@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -69,4 +70,66 @@ func TestMiniMaxM31FlashGenerateUsesChatBoundary(t *testing.T) {
 	response, err := impl.Generate(context.Background(), &Prompt{Input: "ping"})
 	require.NoError(t, err)
 	require.Equal(t, "pong", response)
+}
+
+func TestMiniMaxM4MessagesAnswers(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			Model  string `json:"model"`
+			Stream bool   `json:"stream"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || payload.Model != providers.MiniMaxModelM4 {
+			http.Error(w, "invalid model request", http.StatusBadRequest)
+			return
+		}
+		if !payload.Stream {
+			w.Header().Set("Content-Type", "application/json")
+			io.WriteString(w, `{"content":[{"type":"thinking","thinking":"internal"},{"type":"text","text":"Hi "},{"type":"text","text":"there"}]}`)
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		io.WriteString(w, `event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"internal"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Hi "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"there"}}
+
+`)
+	}))
+	defer server.Close()
+	for _, alias := range []string{"minimax-messages", "minimax-messages-cn"} {
+		t.Run(alias, func(t *testing.T) {
+			cfg := config.NewConfig()
+			cfg.Provider, cfg.Model = alias, providers.MiniMaxModelM4
+			cfg.APIKeys[alias] = "offline-test"
+			client, err := NewLLM(cfg, utils.NewLogger(utils.LogLevelError), providers.GetDefaultRegistry())
+			require.NoError(t, err)
+			client.(*LLMImpl).Provider.(*providers.GenericProvider).SetEndpoint(server.URL)
+			ctx := context.Background()
+			prompt := &Prompt{Input: "ping"}
+			t.Run("Generate", func(t *testing.T) {
+				answer, err := client.Generate(ctx, prompt)
+				require.NoError(t, err)
+				require.Equal(t, "Hi there", answer)
+			})
+			t.Run("Stream", func(t *testing.T) {
+				stream, err := client.Stream(ctx, prompt)
+				require.NoError(t, err)
+				defer stream.Close()
+				var answer strings.Builder
+				for {
+					token, err := stream.Next(ctx)
+					if err == io.EOF {
+						break
+					}
+					require.NoError(t, err)
+					answer.WriteString(token.Text)
+				}
+				require.Equal(t, "Hi there", answer.String())
+			})
+		})
+	}
 }
